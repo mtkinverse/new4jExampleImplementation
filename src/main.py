@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from parsers import ParserFactory
-from neo4j_client import Neo4jConnection, GraphBuilder, QueryExecutor, GraphRetriever
+from graph_client import Neo4jConnection, GraphBuilder, QueryExecutor, GraphRetriever
 
 
 def main():

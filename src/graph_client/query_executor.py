@@ -1,5 +1,5 @@
 """
-Query executor for running Cypher queries on Neo4j.
+Query executor for running Cypher queries on the graph database.
 """
 from typing import Dict, Any, List, Optional
 from .connection import Neo4jConnection
@@ -13,7 +13,7 @@ class QueryExecutor:
         Initialize query executor.
         
         Args:
-            connection: Neo4j connection instance
+            connection: Database connection instance
         """
         self.connection = connection
     

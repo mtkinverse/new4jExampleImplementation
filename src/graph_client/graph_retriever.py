@@ -14,7 +14,7 @@ class GraphRetriever:
         Initialize graph retriever.
         
         Args:
-            connection: Neo4j connection instance
+            connection: Database connection instance
         """
         self.connection = connection
         self.query_executor = QueryExecutor(connection)

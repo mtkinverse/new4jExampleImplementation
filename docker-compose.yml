@@ -1,24 +1,20 @@
 version: '3.8'
 
 services:
-  neo4j:
-    image: neo4j:5.26.0-ubi9
-    container_name: neo4j-db
+  arcadedb:
+    image: arcadedata/arcadedb:26.2.1-SNAPSHOT
+    container_name: arcadedb
     ports:
-      - "7474:7474"  # HTTP (Browser/Bloom)
-      - "7687:7687"  # Bolt
+      - "2480:2480"  # HTTP API
+      - "2424:2424"  # Binary protocol
     environment:
-      - NEO4J_AUTH=neo4j/password123
-      - NEO4J_PLUGINS=["apoc", "bloom"]
-      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - JAVA_OPTS=-Darcadedb.server.rootPassword=playwithdata
     volumes:
-      - neo4j_data:/data
-      - neo4j_logs:/logs
-      - neo4j_import:/var/lib/neo4j/import
-      - neo4j_plugins:/plugins
+      - arcadedb_data:/home/arcadedb/data
+      - arcadedb_config:/home/arcadedb/config
+      - arcadedb_log:/home/arcadedb/log
 
 volumes:
-  neo4j_data:
-  neo4j_logs:
-  neo4j_import:
-  neo4j_plugins:
+  arcadedb_data:
+  arcadedb_config:
+  arcadedb_log:

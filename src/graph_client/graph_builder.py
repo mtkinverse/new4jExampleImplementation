@@ -1,19 +1,19 @@
 """
-Graph builder for creating nodes and relationships in Neo4j.
+Graph builder for creating nodes and relationships in the graph database.
 """
 from typing import Dict, Any, List, Optional
 from .connection import Neo4jConnection
 
 
 class GraphBuilder:
-    """Builds graph structures in Neo4j from parsed documents."""
+    """Builds graph structures from parsed documents."""
     
     def __init__(self, connection: Neo4jConnection):
         """
         Initialize graph builder.
         
         Args:
-            connection: Neo4j connection instance
+            connection: Database connection instance
         """
         self.connection = connection
     
@@ -57,17 +57,19 @@ class GraphBuilder:
         props['value'] = entity_value
         props['type'] = entity_type
         
-        # Create dynamic label based on entity type
+        # Build SET clause for each property individually (ArcadeDB compatible)
+        set_clauses = [f"e.{key} = ${key}" for key in props.keys()]
+        set_statement = ", ".join(set_clauses)
+        
+        # Use single label 'Entity' (ArcadeDB doesn't support multiple labels)
+        # Store entity_type as a property instead
         query = f"""
-        MERGE (e:Entity:{entity_type} {{value: $value}})
-        SET e += $properties
+        MERGE (e:Entity {{value: $value}})
+        SET {set_statement}
         RETURN id(e) as node_id
         """
         
-        result = self.connection.execute_query(
-            query, 
-            {'value': entity_value, 'properties': props}
-        )
+        result = self.connection.execute_query(query, props)
         return str(result[0]['node_id']) if result else None
     
     def create_relationship(self, from_node_id: str, to_node_id: str, 
@@ -82,21 +84,31 @@ class GraphBuilder:
             relationship_type: Type of relationship
             properties: Relationship properties (optional)
         """
-        props = properties or {}
+        # Filter out None values from properties
+        props = {k: v for k, v in (properties or {}).items() if v is not None}
+        
+        # Build SET clause for relationship properties (ArcadeDB compatible)
+        if props:
+            set_clauses = [f"r.{key} = ${key}" for key in props.keys()]
+            set_statement = "SET " + ", ".join(set_clauses)
+        else:
+            set_statement = ""
         
         query = f"""
         MATCH (a), (b)
         WHERE id(a) = $from_id AND id(b) = $to_id
         CREATE (a)-[r:{relationship_type}]->(b)
-        SET r += $properties
+        {set_statement}
         RETURN r
         """
         
-        self.connection.execute_query(query, {
-            'from_id': int(from_node_id),
-            'to_id': int(to_node_id),
-            'properties': props
-        })
+        params = {
+            'from_id': from_node_id,
+            'to_id': to_node_id,
+            **props
+        }
+        
+        self.connection.execute_query(query, params)
     
     def build_graph_from_document(self, parsed_data: Dict[str, Any]) -> str:
         """
@@ -122,13 +134,15 @@ class GraphBuilder:
                 {k: v for k, v in entity.items() if k not in ['type', 'value']}
             )
             
-            # Create CONTAINS relationship from document to entity
-            self.create_relationship(
-                doc_node_id,
-                entity_node_id,
-                'CONTAINS',
-                {'context': entity.get('page') or entity.get('paragraph') or entity.get('line')}
-            )
+            # Only create relationship if entity was successfully created
+            if entity_node_id is not None:
+                # Create CONTAINS relationship from document to entity
+                self.create_relationship(
+                    doc_node_id,
+                    entity_node_id,
+                    'CONTAINS',
+                    {'context': entity.get('page') or entity.get('paragraph') or entity.get('line')}
+                )
         
         return doc_node_id
     
@@ -143,10 +157,12 @@ class GraphBuilder:
         Returns:
             List of created node IDs
         """
+        # Note: ArcadeDB doesn't support SET += with maps
+        # This is a simplified version that creates nodes without dynamic properties
         query = f"""
         UNWIND $nodes as node
         CREATE (n:{label})
-        SET n += node
+        SET n = node
         RETURN id(n) as node_id
         """
         

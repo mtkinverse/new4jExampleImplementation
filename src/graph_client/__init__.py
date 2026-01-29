@@ -1,5 +1,6 @@
 """
-Neo4j client module for graph database operations.
+Graph database client module.
+Uses ArcadeDB backend with Neo4j-compatible interface.
 """
 from .connection import Neo4jConnection
 from .graph_builder import GraphBuilder
